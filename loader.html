@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f3ede2">
+<title>游梁式抽油机 · 三维结构演示</title>
+<style>
+  :root{--paper:#f3ede2;--ink:#25211c;--muted:#7b7064;--accent:#b7674c;--line:rgba(37,33,28,.13)}
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0;background:radial-gradient(1100px 760px at 18% 8%,#fbf7ef 0%,#f3ede2 48%,#e9dfd0 100%);
+    color:var(--ink);font-family:"Microsoft YaHei","PingFang SC","Noto Sans SC",system-ui,sans-serif;
+    display:flex;align-items:center;justify-content:center;padding:24px;overflow:hidden}
+  .wrap{width:min(520px,100%);text-align:center;animation:rise .7s cubic-bezier(.2,.8,.2,1)}
+  .mark{width:58px;height:58px;margin:0 auto 22px;border-radius:14px;background:var(--accent);
+    display:grid;place-items:center;box-shadow:0 12px 34px rgba(142,74,54,.23)}
+  .mark svg{width:29px;height:29px;stroke:#fff5ec;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .eyebrow{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:10px;letter-spacing:.22em;
+    text-transform:uppercase;color:var(--accent);margin-bottom:10px}
+  h1{font-family:"Songti SC","Noto Serif SC",STSong,serif;font-weight:700;font-size:clamp(25px,5vw,34px);
+    letter-spacing:.03em;margin:0 0 12px;line-height:1.25}
+  .desc{font-size:13px;line-height:1.9;color:var(--muted);margin:0 auto 26px;max-width:390px}
+  .status{font-size:12px;color:var(--ink);letter-spacing:.04em;min-height:20px;margin-bottom:10px}
+  .status b{color:var(--accent);font-weight:600}
+  .bar{height:3px;background:rgba(37,33,28,.09);border-radius:99px;overflow:hidden;margin:0 auto 13px;max-width:330px}
+  .bar i{display:block;height:100%;width:0%;border-radius:99px;background:linear-gradient(90deg,#c9785a,#8e4a36);
+    transition:width .38s ease}
+  .hint{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:9px;letter-spacing:.12em;
+    color:#9a8e80;text-transform:uppercase}
+  .ring{width:18px;height:18px;border:2px solid rgba(183,103,76,.22);border-top-color:var(--accent);
+    border-radius:50%;display:inline-block;vertical-align:-3px;margin-right:8px;animation:spin .9s linear infinite}
+  .err{display:none;background:#fffaf4;border:1px solid rgba(183,103,76,.28);border-radius:14px;
+    padding:18px 20px;text-align:left;font-size:13px;line-height:1.85;color:#5b4d42;margin-top:18px}
+  .err strong{display:block;color:#8e4a36;margin-bottom:5px}
+  .err code{font-family:ui-monospace,Consolas,monospace;font-size:11px;color:#8e4a36;word-break:break-all}
+  .retry{margin-top:12px;display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);
+    background:#fffaf4;color:var(--ink);border-radius:99px;padding:8px 16px;font-size:12px;cursor:pointer}
+  .retry:hover{border-color:rgba(183,103,76,.45)}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  @keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+  @media (max-width:360px){body{padding:18px}h1{font-size:24px}}
+</style>
+</head>
+<body>
+  <main class="wrap">
+    <div class="mark" aria-hidden="true">
+      <svg viewBox="0 0 24 24"><path d="M4 16l5-9 4 6 3-4 4 7"/><path d="M3 19h18"/></svg>
+    </div>
+    <div class="eyebrow">MECHATRONICS · 3D LAB</div>
+    <h1>游梁式抽油机</h1>
+    <p class="desc">三维结构拆解与工作原理教学演示<br>正在从云端装配场景，请稍候片刻。</p>
+    <div class="status" id="status"><span class="ring"></span><b id="pct">0%</b> · 正在读取分片</div>
+    <div class="bar"><i id="bar"></i></div>
+    <div class="hint">首次加载约 1 MB · 后续访问更快</div>
+    <div class="err" id="err">
+      <strong>场景装配失败</strong>
+      <div id="errText">请检查网络后重试。</div>
+      <button class="retry" onclick="location.reload()">重新加载</button>
+    </div>
+  </main>
+<script>
+(function () {
+  "use strict";
+  var COUNT = 10;
+  var statusEl = document.getElementById("status");
+  var pctEl = document.getElementById("pct");
+  var barEl = document.getElementById("bar");
+  var errEl = document.getElementById("err");
+  var errTextEl = document.getElementById("errText");
+
+  function setProgress(i) {
+    var pct = Math.round((i / COUNT) * 100);
+    pctEl.textContent = pct + "%";
+    barEl.style.width = pct + "%";
+    statusEl.innerHTML = '<span class="ring"></span><b>' + pct + '%</b> · 正在读取分片 ' + i + " / " + COUNT;
+  }
+
+  function fail(error) {
+    console.error(error);
+    statusEl.style.display = "none";
+    barEl.parentNode.style.display = "none";
+    errEl.style.display = "block";
+    errTextEl.innerHTML = "无法完成加载。请使用最新版 Chrome、Edge 或 Safari 打开；若持续失败，请检查网络后重试。<br><code>" +
+      String(error && error.message ? error.message : error).replace(/[<>]/g, "") + "</code>";
+  }
+
+  async function load() {
+    if (typeof DecompressionStream === "undefined") {
+      throw new Error("当前浏览器不支持 DecompressionStream，请升级浏览器");
+    }
+    var pieces = [];
+    for (var i = 1; i <= COUNT; i++) {
+      setProgress(i - 1);
+      var name = "parts/p" + String(i).padStart(2, "0") + ".b64?v=1";
+      var response = await fetch(name, { cache: "no-store" });
+      if (!response.ok) {
+        throw new Error("分片 " + i + " 读取失败（HTTP " + response.status + "）");
+      }
+      var text = (await response.text()).trim();
+      if (text.length < 1000) {
+        throw new Error("分片 " + i + " 内容异常");
+      }
+      pieces.push(text);
+      setProgress(i);
+    }
+    statusEl.innerHTML = '<span class="ring"></span><b>100%</b> · 正在解压并启动场景';
+    var base64 = pieces.join("");
+    var binary = atob(base64);
+    var bytes = new Uint8Array(binary.length);
+    for (var j = 0; j < binary.length; j++) bytes[j] = binary.charCodeAt(j);
+    var stream = new Blob([bytes], { type: "application/gzip" }).stream().pipeThrough(new DecompressionStream("gzip"));
+    var html = await new Response(stream).text();
+    if (html.length < 100000 || html.indexOf("<!doctype html>") === -1 && html.indexOf("<!DOCTYPE html>") === -1) {
+      throw new Error("解压后的页面不完整");
+    }
+    barEl.style.width = "100%";
+    document.open();
+    document.write(html);
+    document.close();
+  }
+
+  load().catch(fail);
+})();
+</script>
+</body>
+</html>
